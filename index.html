@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Plan Massiva MCB</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <style>
+    :root {
+      --bg:      #07090f;
+      --surface: #0e1320;
+      --card:    #111827;
+      --border:  #1c2540;
+      --border2: #252f4a;
+      --accent:  #4f7fff;
+      --green:   #22d3a0;
+      --purple:  #a78bfa;
+      --red:     #f87171;
+      --text:    #e2e8f0;
+      --muted:   #64748b;
+      --r:       12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 36px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo {
+      width:32px; height:32px;
+      background: linear-gradient(135deg,#4f7fff,#a78bfa);
+      border-radius:8px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:.9rem;
+    }
+    nav h1 { font-size:.95rem; font-weight:700; color:#f1f5f9; }
+    nav small { color:var(--muted); font-size:.75rem; }
+
+    main { max-width:1040px; margin:0 auto; padding:36px 20px 80px; }
+
+    /* SECTION LABEL */
+    .slabel {
+      font-size:.68rem; font-weight:700; letter-spacing:1px;
+      text-transform:uppercase; color:var(--accent);
+      display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    }
+    .slabel::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* PASTE GRID */
+    .paste-grid {
+      display: grid;
+      grid-template-columns: 0.7fr 1.1fr 1fr 1fr 0.9fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media(max-width:640px){ .paste-grid{ grid-template-columns:1fr 1fr; } }
+
+    .col-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color .2s;
+    }
+    .col-block.required-err { border-color: var(--red); }
+    .col-block:focus-within  { border-color: var(--accent); }
+
+    .col-head {
+      padding: 9px 12px;
+      background: #0b1020;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .col-head span {
+      font-size: .7rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.5px;
+      color: var(--muted);
+    }
+    .col-head .req { color:var(--red); font-size:.7rem; }
+    .col-head .opt { color:#2d3a52; font-size:.68rem; font-style:italic; }
+
+    .col-block textarea {
+      flex: 1;
+      min-height: 200px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: .82rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+    .col-block textarea::placeholder { color: #2d3a52; }
+
+    .col-count {
+      padding: 5px 12px;
+      background: #0b1020;
+      border-top: 1px solid var(--border);
+      font-size:.68rem; color:var(--muted);
+      text-align: right;
+    }
+
+    /* HINT */
+    .hint {
+      display:flex; align-items:flex-start; gap:8px;
+      background: rgba(79,127,255,.07);
+      border: 1px solid rgba(79,127,255,.2);
+      border-radius:9px;
+      padding:12px 16px;
+      font-size:.78rem; color:#7ea8ff;
+      margin-bottom:18px;
+    }
+    .hint-icon { font-size:1rem; flex-shrink:0; margin-top:1px; }
+
+    /* ERRO GLOBAL */
+    #err-global {
+      display:none;
+      background: rgba(248,113,113,.08);
+      border: 1px solid rgba(248,113,113,.3);
+      border-radius:9px;
+      padding:10px 16px;
+      font-size:.8rem; color:var(--red);
+      margin-bottom:14px;
+    }
+
+    /* BTN PROCESSAR */
+    .btn-processar {
+      width:100%; padding:14px;
+      background: linear-gradient(135deg,#4f7fff 0%,#7c3aed 100%);
+      border:none; border-radius:10px;
+      color:#fff; font-size:.95rem; font-weight:700;
+      cursor:pointer; letter-spacing:.2px;
+      box-shadow: 0 4px 20px rgba(79,127,255,.3);
+      transition: opacity .2s, transform .1s;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .btn-processar:hover { opacity:.9; }
+    .btn-processar:active { transform:scale(.99); }
+
+    .divider { height:1px; background:var(--border); margin:36px 0; }
+
+    /* RESULTADO */
+    #resultado { display:none; }
+    #resultado.show { display:block; }
+
+    .res-bar {
+      display:flex; justify-content:space-between; align-items:center;
+      flex-wrap:wrap; gap:10px; margin-bottom:18px;
+    }
+    .res-title { font-size:.95rem; font-weight:700; color:#f1f5f9; }
+
+    .btn-group { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn-sec {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:7px 14px; border-radius:8px; font-size:.78rem; font-weight:600;
+      cursor:pointer; transition:background .15s;
+      border: 1px solid transparent;
+    }
+    .btn-export { background:rgba(34,211,160,.1); border-color:rgba(34,211,160,.3); color:var(--green); }
+    .btn-export:hover { background:rgba(34,211,160,.2); }
+    .btn-reset  { background:var(--surface); border-color:var(--border2); color:var(--muted); }
+    .btn-reset:hover  { background:var(--card); color:var(--text); }
+
+    /* TABLE */
+    .table-wrap { overflow-x:auto; border-radius:var(--r); border:1px solid var(--border); }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; }
+
+    thead th {
+      background:#0b1020; color:var(--muted);
+      font-size:.67rem; text-transform:uppercase; letter-spacing:.6px;
+      padding:11px 14px; text-align:left; white-space:nowrap;
+      border-bottom:1px solid var(--border);
+    }
+    thead th.comp { color:#6c8fff; }
+
+    tbody tr { border-bottom:1px solid var(--border); transition:background .1s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,.02); }
+
+    td { padding:11px 14px; white-space:nowrap; }
+    td.dim  { color:var(--muted); }
+    td.bold { color:#f1f5f9; font-weight:600; }
+    td.green{ color:var(--green); font-weight:700; font-variant-numeric:tabular-nums; }
+    td.purple{ color:var(--purple); font-weight:600; font-variant-numeric:tabular-nums; }
+    td.blue { color:#6c8fff; font-weight:700; font-variant-numeric:tabular-nums; }
+
+    .perc-wrap { display:flex; align-items:center; gap:8px; }
+    .bar-track { width:70px; height:5px; background:var(--border); border-radius:99px; overflow:hidden; }
+    .bar-fill  { height:100%; background:linear-gradient(90deg,#4f7fff,#a78bfa); border-radius:99px; }
+
+    tfoot td {
+      background:#0b1020; border-top:2px solid var(--border2);
+      padding:12px 14px; font-weight:800; color:#f1f5f9; font-size:.83rem;
+    }
+    tfoot .tdim { color:var(--muted); font-weight:400; font-size:.75rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">📊</div>
+  <div>
+    <h1>Plan Massiva MCB &nbsp;<small>· Rateio</small></h1>
+  </div>
+</nav>
+
+<main>
+
+  <!-- PASSO 1 -->
+  <div class="slabel">Passo 1 &nbsp;·&nbsp; Cole os dados por coluna</div>
+
+  <div class="hint">
+    <span class="hint-icon">💡</span>
+    <span>Cole cada coluna no campo correspondente — uma linha por registro, na mesma ordem. <strong>CeCo</strong>, <strong>Conta Contábil</strong> e <strong>Valor</strong> são obrigatórios. Empresa é opcional.</span>
+  </div>
+
+  <div class="paste-grid">
+
+    <!-- EMPRESA -->
+    <div class="col-block" id="blk-emp">
+      <div class="col-head">
+        <span>Empresa</span>
+        <span class="opt">opcional</span>
+      </div>
+      <textarea id="ta-emp" placeholder="MPB&#10;MPB&#10;MPB"></textarea>
+      <div class="col-count" id="cnt-emp">0 linhas</div>
+    </div>
+
+    <!-- CECO -->
+    <div class="col-block" id="blk-ceco">
+      <div class="col-head">
+        <span>CeCo</span>
+        <span class="req">*</span>
+      </div>
+      <textarea id="ta-ceco" placeholder="8630130220&#10;8630130220&#10;8200130200&#10;8640130250"></textarea>
+      <div class="col-count" id="cnt-ceco">0 linhas</div>
+    </div>
+
+    <!-- CONTA -->
+    <div class="col-block" id="blk-conta">
+      <div class="col-head">
+        <span>Conta Contábil</span>
+        <span class="req">*</span>
+      </div>
+      <textarea id="ta-conta" placeholder="665008&#10;665008&#10;665008"></textarea>
+      <div class="col-count" id="cnt-conta">0 linhas</div>
+    </div>
+
+    <!-- VALOR -->
+    <div class="col-block" id="blk-vlr">
+      <div class="col-head">
+        <span>Valor (R$)</span>
+        <span class="req">*</span>
+      </div>
+      <textarea id="ta-vlr" placeholder="133,82&#10;24,90&#10;3,00&#10;173,61"></textarea>
+      <div class="col-count" id="cnt-vlr">0 linhas</div>
+    </div>
+
+    <!-- OI -->
+    <div class="col-block" id="blk-oi">
+      <div class="col-head">
+        <span>OI</span>
+        <span class="opt">opcional</span>
+      </div>
+      <textarea id="ta-oi" placeholder="OI-001&#10;OI-002&#10;OI-003"></textarea>
+      <div class="col-count" id="cnt-oi">0 linhas</div>
+    </div>
+
+  </div>
+
+  <div id="err-global"></div>
+
+  <button class="btn-processar" onclick="processar()">
+    ▶&nbsp; Processar e calcular rateio
+  </button>
+
+  <div class="divider"></div>
+
+  <!-- RESULTADO -->
+  <div id="resultado">
+
+    <div class="res-bar">
+      <div class="res-title" id="res-title"></div>
+      <div class="btn-group">
+        <button class="btn-sec btn-export" onclick="exportMELI()">⬇ Extrair modelo MELI</button>
+        <button class="btn-sec btn-reset"  onclick="resetar()">↩ Novo cálculo</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Empresa</th>
+            <th>CeCo</th>
+            <th>Conta Contábil</th>
+            <th>OI</th>
+            <th>Valor (R$)</th>
+            <th class="comp">Quantidade</th>
+            <th class="comp">Porcentagem</th>
+          </tr>
+        </thead>
+        <tbody id="res-body"></tbody>
+        <tfoot>
+          <tr>
+            <td class="tdim" colspan="5">TOTAL</td>
+            <td class="green" id="foot-total">—</td>
+            <td class="purple" id="foot-qtd">—</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+  const fmt = (n, d=2) =>
+    n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  const parseBR = s =>
+    parseFloat(String(s).trim().replace(/\./g,'').replace(',','.')) || 0;
+
+  const parseLines = id =>
+    document.getElementById(id).value
+      .split('\n')
+      .map(l => l.trim())
+      .filter(l => l !== '');
+
+  // contadores ao digitar
+  ['emp','ceco','conta','vlr','oi'].forEach(k => {
+    document.getElementById(`ta-${k}`).addEventListener('input', () => {
+      const lines = parseLines(`ta-${k}`);
+      document.getElementById(`cnt-${k}`).textContent =
+        lines.length + (lines.length === 1 ? ' linha' : ' linhas');
+    });
+  });
+
+  let lastData = [];
+
+  function showErr(msg) {
+    const el = document.getElementById('err-global');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+  function hideErr() {
+    document.getElementById('err-global').style.display = 'none';
+  }
+
+  function processar() {
+    hideErr();
+    ['blk-emp','blk-ceco','blk-conta','blk-vlr'].forEach(id =>
+      document.getElementById(id).classList.remove('required-err'));
+
+    const cecos  = parseLines('ta-ceco');
+    const contas = parseLines('ta-conta');
+    const vlrs   = parseLines('ta-vlr');
+    const emps   = parseLines('ta-emp');
+    const ois    = parseLines('ta-oi');
+
+    let ok = true;
+    if (!cecos.length)  { document.getElementById('blk-ceco').classList.add('required-err');  ok=false; }
+    if (!contas.length) { document.getElementById('blk-conta').classList.add('required-err'); ok=false; }
+    if (!vlrs.length)   { document.getElementById('blk-vlr').classList.add('required-err');   ok=false; }
+    if (!ok) { showErr('⚠ Preencha os campos obrigatórios (CeCo, Conta Contábil e Valor).'); return; }
+
+    const n = cecos.length;
+
+    if (contas.length !== n || vlrs.length !== n) {
+      showErr(`⚠ Quantidade de linhas inconsistente: CeCo (${n}), Conta (${contas.length}), Valor (${vlrs.length}). Verifique se cada coluna tem o mesmo número de linhas.`);
+      return;
+    }
+    if (emps.length > 0 && emps.length !== n) {
+      showErr(`⚠ Empresa tem ${emps.length} linha(s), mas os outros campos têm ${n}. Deixe Empresa em branco ou iguale o número de linhas.`);
+      return;
+    }
+    if (ois.length > 0 && ois.length !== n) {
+      showErr(`⚠ OI tem ${ois.length} linha(s), mas os outros campos têm ${n}. Deixe OI em branco ou iguale o número de linhas.`);
+      return;
+    }
+
+    lastData = cecos.map((ceco, i) => ({
+      emp:   emps.length ? emps[i] : '',
+      ceco,
+      conta: contas[i],
+      vlr:   parseBR(vlrs[i]),
+      oi:    ois.length  ? ois[i]  : '',
+    }));
+
+    const total = lastData.reduce((s,r) => s + r.vlr, 0);
+    const tbody = document.getElementById('res-body');
+    tbody.innerHTML = '';
+
+    lastData.forEach((row, i) => {
+      const perc = total > 0 ? (row.vlr / total) * 100 : 0;
+      const qtd  = row.vlr / 100;
+      const tr   = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="dim">${i+1}</td>
+        <td class="dim">${row.emp || '—'}</td>
+        <td class="bold">${row.ceco}</td>
+        <td class="dim">${row.conta}</td>
+        <td class="dim">${row.oi || '—'}</td>
+        <td class="green">R$ ${fmt(row.vlr)}</td>
+        <td class="purple">${fmt(qtd)}</td>
+        <td class="blue">
+          <div class="perc-wrap">
+            <span>${fmt(perc)}%</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.min(perc,100)}%"></div>
+            </div>
+          </div>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+
+    const totalQtd = lastData.reduce((s,r) => s + r.vlr/100, 0);
+    document.getElementById('foot-total').textContent = `R$ ${fmt(total)}`;
+    document.getElementById('foot-qtd').textContent   = fmt(totalQtd);
+    document.getElementById('res-title').textContent  =
+      `${n} registro${n!==1?'s':''} · Total R$ ${fmt(total)}`;
+
+    const res = document.getElementById('resultado');
+    res.style.display = 'block';
+    res.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function resetar() {
+    ['ta-emp','ta-ceco','ta-conta','ta-vlr','ta-oi'].forEach(id =>
+      document.getElementById(id).value = '');
+    ['cnt-emp','cnt-ceco','cnt-conta','cnt-vlr','cnt-oi'].forEach(id =>
+      document.getElementById(id).textContent = '0 linhas');
+    document.getElementById('resultado').style.display = 'none';
+    hideErr();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+  async function exportMELI() {
+    if (!lastData.length) return;
+
+    const total = lastData.reduce((s, r) => s + r.vlr, 0);
+    const wb    = new ExcelJS.Workbook();
+    const ws    = wb.addWorksheet('Plan Massiva MCB');
+
+    // larguras das colunas
+    ws.columns = [
+      { key:'A', width:12 },
+      { key:'B', width:10 },
+      { key:'C', width:16 },
+      { key:'D', width:16 },
+      { key:'E', width:10 },
+      { key:'F', width:14 },
+      { key:'G', width:14 },
+    ];
+
+    // linha 1: cabeçalho amarelo
+    const headers = ['POS_ITEM','POS_IMP','CECO','CUENTA','OI','CANT','PORC'];
+    const headerRow = ws.addRow(headers);
+    headerRow.eachCell(cell => {
+      cell.fill  = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFFFFF00' } };
+      cell.font  = { bold:true, name:'Calibri', size:11 };
+      cell.alignment = { horizontal:'center', vertical:'middle' };
+    });
+    headerRow.height = 20;
+
+    // linhas de dados a partir da linha 2
+    lastData.forEach((row, i) => {
+      const perc = total > 0 ? parseFloat(((row.vlr / total) * 100).toFixed(2)) : 0;
+      const qtd  = parseFloat((row.vlr / 100).toFixed(2));
+
+      const dr = ws.addRow([
+        10,           // A - POS_ITEM: sempre 10
+        i + 1,        // B - POS_IMP: sequencial
+        row.ceco,     // C - CECO
+        row.conta,    // D - CUENTA
+        row.oi || '', // E - OI: preenchido se informado
+        qtd,          // F - CANT
+        perc,         // G - PORC (sem %)
+      ]);
+
+      // formato numérico nas colunas F e G
+      dr.getCell(6).numFmt = '#,##0.00';
+      dr.getCell(7).numFmt = '#,##0.00';
+    });
+
+    // gera e baixa o arquivo
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob   = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'modelo_meli.xlsx';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+</script>
+</body>
+</html>
